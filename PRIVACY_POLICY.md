@@ -1,7 +1,7 @@
 # Privacy Policy for Search Location Changer
 
-**Last Updated: March 2, 2026**
-**Extension Version: 1.0**
+**Last Updated: December 22, 2026**
+**Extension Version: 1.1.0**
 
 ---
 
@@ -30,8 +30,10 @@ The Extension stores the following data **locally on your device only**, using C
 | Data Item | Type | Purpose | Default Value |
 |---|---|---|---|
 | **Enabled/Disabled State** | Boolean (`true`/`false`) | Remembers whether the location override is currently active | `false` |
-| **Latitude** | Number (float) | The latitude coordinate you have chosen to spoof | `40.712776` (New York City) |
-| **Longitude** | Number (float) | The longitude coordinate you have chosen to spoof | `-74.005974` (New York City) |
+| **Latitude** | Number (float) | The latitude coordinate you have chosen | `40.712776` (New York City) |
+| **Longitude** | Number (float) | The longitude coordinate you have chosen | `-74.005974` (New York City) |
+| **Place name** | Text | The name shown for your chosen coordinates | New York |
+| **Recent locations** | List of up to 5 places | Lets you switch back to a place you used before | Empty |
 
 ### 3.2 What Data We Do NOT Collect
 
@@ -55,11 +57,11 @@ All data is stored **exclusively on your local device** within Chrome's extensio
 
 ### 3.4 Data Retention
 
-Your settings (enabled state, latitude, and longitude) persist in Chrome's local storage until:
+Your settings and recent locations persist in Chrome's local storage until:
 
 - You uninstall the Extension (all data is automatically removed by Chrome)
 - You manually clear your browser's extension data
-- You reset the coordinates within the Extension's popup interface
+- You choose a different location, or press **Clear** next to your recent locations, in the Extension's popup
 
 ---
 
@@ -69,56 +71,46 @@ The Extension requires the following Chrome permissions to function. Below is a 
 
 ### 4.1 `storage`
 - **What it does:** Allows the Extension to save and retrieve data using Chrome's `chrome.storage.local` API.
-- **Why it's needed:** To persist your chosen coordinates (latitude and longitude) and the enabled/disabled toggle state across browser sessions. Without this permission, you would need to re-enter your coordinates every time you open the browser.
-- **Data stored:** Only three values — `enabled` (boolean), `lat` (number), and `lng` (number).
+- **Why it's needed:** To keep your chosen location, your recent locations and the on/off state across browser sessions. Without this permission, you would need to re-enter your coordinates every time you open the browser.
+- **Data stored:** Only the items listed in Section 3.1.
 
-### 4.2 `tabs`
-- **What it does:** Allows the Extension to interact with browser tabs — specifically, to query open tabs and reload them when needed.
-- **Why it's needed:** When you change your spoofed location or toggle the override on/off, the Extension needs to notify all open tabs so they pick up the new coordinates. Additionally, if a Google Search tab is currently active, it is automatically reloaded so that the new location is reflected in your search results immediately.
-- **What it does NOT do:** The Extension does **not** read the content of your tabs, track your browsing history, or monitor your web activity.
-
-### 4.3 `declarativeNetRequest`
-- **What it does:** Allows the Extension to modify HTTP request headers using declarative rules, without intercepting or reading the actual content of your network traffic.
-- **Why it's needed:** To add a custom `x-geo` header to requests sent to `google.com`. This header contains an encoded representation of your chosen coordinates (in UULE format), which tells Google Search to return results as if you were searching from that location.
+### 4.2 `declarativeNetRequestWithHostAccess`
+- **What it does:** Allows the Extension to modify HTTP request headers using declarative rules, without intercepting or reading the actual content of your network traffic. It only works on sites covered by the host permission below.
+- **Why it's needed:** To add a custom `x-geo` header to requests sent to `google.com`. This header contains an encoded representation of your chosen coordinates, which tells Google Search to return results as if you were searching from that location. The header is only added while the override is on.
 - **Scope:** This rule applies **only** to requests to `google.com` domains. No other websites' requests are modified.
 - **What it does NOT do:** The Extension does **not** read, log, or store any of your network traffic, request bodies, response bodies, or any other HTTP data.
 
-### 4.4 `<all_urls>` (Host Permission)
-- **What it does:** Grants the Extension permission to run content scripts on all websites.
-- **Why it's needed:** The Extension overrides the browser's built-in `navigator.geolocation` API so that **any website** requesting your location receives your chosen coordinates instead of your real location. Since any website can call the Geolocation API, the Extension must be able to inject its override script on all pages. Without this permission, the geolocation override would only work on specific websites.
-- **What it does NOT do:** The Extension does **not** read, modify, or collect any page content, form data, passwords, or other information from the websites you visit. The injected script **solely** intercepts `navigator.geolocation.getCurrentPosition()`, `navigator.geolocation.watchPosition()`, and `navigator.permissions.query()` calls to provide your chosen mock coordinates.
+### 4.3 `*://*.google.com/*` (Host Permission)
+- **What it does:** Lets the Extension run on `google.com` pages, such as Google Search and Google Maps. It does not run on any other website.
+- **Why it's needed:** To answer location requests from Google pages with your chosen coordinates, to add the header described above, and to reload open Google Search tabs when you change your location so the results update.
+- **What it does NOT do:** The Extension does **not** read, modify, or collect any page content, form data, passwords, or other information from the pages you visit. The injected script **solely** handles the browser's geolocation functions (`getCurrentPosition()`, `watchPosition()` and `clearWatch()`) and `navigator.permissions.query()`. While the override is off, those calls go to the browser unchanged and your saved location is not shared with the page.
 
 ---
 
 ## 5. Third-Party Services
 
-### 5.1 OpenStreetMap / Nominatim API
+### 5.1 Photon (place search)
 
-The Extension makes requests to the **OpenStreetMap Nominatim API** (`nominatim.openstreetmap.org`) in two scenarios:
+The Extension uses **Photon** (`photon.komoot.io`), a free geocoding service run by komoot and based on OpenStreetMap data, in two scenarios:
 
-1. **Location Search (Forward Geocoding):** When you type a place name (street, city, or country) in the search bar within the Extension's popup, a request is sent to Nominatim to find matching coordinates.
-2. **Address Display (Reverse Geocoding):** When you select a location on the map (by clicking or dragging the marker), a request is sent to Nominatim to retrieve the human-readable address for those coordinates.
+1. **Place search:** As you type in the search bar in the Extension's popup, the text is sent to Photon to find matching places.
+2. **Place names:** When you choose a point on the map or type coordinates, those coordinates are sent to Photon to find the name of the area.
 
-**Data sent to Nominatim:**
-- Your search query text (what you typed in the search bar)
-- The latitude and longitude coordinates you selected on the map
-- A generic contact email identifier for API compliance (`contact@locationchanger.ext`)
+**Data sent to Photon:**
+- The text you typed in the Extension's search bar
+- The latitude and longitude you selected
+- The language for results (English, German or French)
+- Standard HTTP request information, including your IP address, as with any web request
 
-**Data NOT sent to Nominatim:**
-- No personally identifiable information
-- No browser fingerprinting data
-- No cookies or tracking identifiers
-- No browsing history
+The Extension adds no account details, identifiers or browsing history to these requests. komoot's privacy policy is available at [https://www.komoot.com/privacy](https://www.komoot.com/privacy).
 
-**Nominatim's own privacy policy** applies to requests made to their service. You can review it at: [https://osmfoundation.org/wiki/Privacy_Policy](https://osmfoundation.org/wiki/Privacy_Policy)
+### 5.2 OpenFreeMap (map)
 
-### 5.2 OpenStreetMap Tile Server
+The Extension loads the map shown in the popup from **OpenFreeMap** (`tiles.openfreemap.org`), a free service based on OpenStreetMap data. OpenFreeMap receives which map areas are requested, plus standard HTTP request information, including your IP address. Its privacy policy is available at [https://openfreemap.org/privacy/](https://openfreemap.org/privacy/).
 
-The Extension uses OpenStreetMap's tile server (`tile.openstreetmap.org`) to render the interactive map displayed in the popup window. This is a standard map tile service that delivers map images. No personal data is sent to this service beyond standard HTTP request information (your IP address, as is the case with any web request).
+### 5.3 MapLibre GL JS
 
-### 5.3 Leaflet.js
-
-The Extension uses **Leaflet.js**, an open-source JavaScript mapping library, to render the interactive map in the popup. Leaflet.js runs entirely within your browser and does not transmit any data externally on its own.
+The Extension uses **MapLibre GL JS**, an open-source mapping library, to draw the map in the popup. It is bundled with the Extension, runs entirely within your browser, and does not transmit any data on its own.
 
 ### 5.4 No Other Third-Party Services
 
@@ -137,7 +129,7 @@ The Extension does **not** use:
 
 - We do **not** sell your data to any third party.
 - We do **not** share your data with any third party for any purpose.
-- We do **not** transfer your data to any external server or service (except the Nominatim API requests described above in Section 5.1, which only include the search query or coordinates, not any personal information).
+- We do **not** transfer your data to any external server or service (except the requests to Photon and OpenFreeMap described above in Section 5).
 - We do **not** use your data for purposes unrelated to the Extension's core functionality.
 
 ---
@@ -146,10 +138,10 @@ The Extension does **not** use:
 
 You have full control over all data stored by the Extension:
 
-- **View your data:** Your saved coordinates are always visible in the Extension's popup interface.
+- **View your data:** Your saved location and recent locations are visible in the Extension's popup.
 - **Modify your data:** You can change your coordinates at any time by entering new values, searching for a location, or clicking/dragging on the map.
 - **Delete your data:** Uninstalling the Extension from Chrome will automatically delete all stored data. You can also clear extension data through Chrome's settings at `chrome://settings/content/all` or by navigating to **Settings → Privacy and Security → Site Settings → View permissions and data stored across sites**.
-- **Disable the Extension:** You can disable the Extension at any time using the toggle switch, which stops all geolocation spoofing and header modification without deleting your saved coordinates.
+- **Disable the Extension:** You can disable the Extension at any time using the toggle switch, which stops all location changes and header modification without deleting your saved location.
 
 ---
 
@@ -193,4 +185,4 @@ If you have any questions, concerns, or requests regarding this Privacy Policy o
 
 ---
 
-*This privacy policy is effective as of March 2, 2026.*
+*This privacy policy is effective as of December 22, 2026.*

@@ -1,18 +1,15 @@
-// Fetch current storage and send it to window where inject.js is running
-chrome.storage.local.get(['enabled', 'lat', 'lng'], (data) => {
-    // Send initial configuration to inject.js via window message
+// Runs in the extension's isolated world. Passes the saved location to inject.js,
+// which runs in the page's world and has no access to extension storage.
+async function publishLocation() {
+    const { enabled, lat, lng } = await chrome.storage.local.get(['enabled', 'lat', 'lng']);
     window.postMessage({
-        type: 'UPDATE_LOCATION_CONFIG_INIT',
-        payload: data
+        source: 'search-location-changer',
+        location: enabled ? { lat, lng } : null
     }, '*');
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && (changes.enabled || changes.lat || changes.lng)) publishLocation();
 });
 
-// Listen for updates from background.js and forward to inject.js
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.type === "UPDATE_GEO") {
-        window.postMessage({
-            type: 'UPDATE_LOCATION_CONFIG',
-            payload: request.data
-        }, '*');
-    }
-});
+publishLocation();

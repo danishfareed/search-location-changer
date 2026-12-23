@@ -4,52 +4,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Location Changer</title>
-    <link rel="stylesheet" href="lib/leaflet.css" />
-    <link rel="stylesheet" href="popup.css" />
+    <meta name="color-scheme" content="light dark">
+    <title>Search Location Changer</title>
+    <link rel="stylesheet" href="lib/maplibre-gl.css">
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
-    <div class="container">
-        <header>
-            <div class="header-title">
-                <div class="icon-pulse"></div>
-                <h1>Location Changer</h1>
-            </div>
-            <label class="switch" title="Toggle Location Override">
-                <input type="checkbox" id="toggleSpoof">
-                <span class="slider round"></span>
-            </label>
-        </header>
+    <header class="status" id="status">
+        <p class="status-text" id="statusText" role="status"></p>
+        <label class="switch">
+            <input type="checkbox" role="switch" id="overrideToggle" aria-label="Change my location on Google">
+            <span class="switch-track" aria-hidden="true"></span>
+        </label>
+    </header>
 
-        <div class="search-container">
-            <input type="text" id="searchInput" placeholder="Search street, city or country..." autocomplete="off">
-            <div id="searchResults" class="search-results hidden"></div>
-        </div>
-
-        <div class="map-container">
+    <main>
+        <section class="map-area" aria-label="Map">
             <div id="map"></div>
-            <div class="map-overlay" id="mapOverlay">
-                <span>Location Override is OFF</span>
-            </div>
-        </div>
 
-        <div class="coords-display">
-            <div class="coord-item">
-                <span class="coord-label">LATITUDE</span>
-                <input type="number" id="latInput" step="0.000001">
+            <div class="search">
+                <input type="text" id="searchInput" role="combobox" aria-label="Search for a place"
+                    aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list"
+                    placeholder="Search for a city, street or place" autocomplete="off" spellcheck="false">
+                <ul class="search-results" id="searchResults" role="listbox" aria-label="Places" hidden></ul>
+                <p class="search-message" id="searchMessage" role="status" hidden></p>
             </div>
-            <div class="coord-item">
-                <span class="coord-label">LONGITUDE</span>
-                <input type="number" id="lngInput" step="0.000001">
+
+            <div class="map-error" id="mapError" role="alert" hidden>
+                <p>The map couldn't load. You can still search or type coordinates.</p>
+                <button type="button" class="text-button" id="retryMap">Try again</button>
             </div>
-        </div>
+        </section>
 
-        <button id="saveBtn" class="primary-btn">Update Location</button>
-    </div>
+        <section class="selection" aria-label="Selected location">
+            <h1 class="place-name" id="placeName"></h1>
+            <p class="place-detail" id="placeDetail"></p>
 
-    <script src="lib/leaflet.js"></script>
-    <script src="popup.js"></script>
+            <form class="apply" id="applyForm" novalidate>
+                <input type="text" id="coordinates" aria-label="Latitude and longitude"
+                    aria-describedby="coordinatesError" autocomplete="off" spellcheck="false">
+                <button type="submit" class="primary-button" id="applyButton">Use this location</button>
+            </form>
+            <p class="field-error" id="coordinatesError" role="alert" hidden>
+                Enter latitude and longitude, like 25.0786, 55.1352
+            </p>
+        </section>
+
+        <section class="recents" id="recents" aria-label="Recent locations" hidden>
+            <span class="recents-label">Switch to</span>
+            <ul class="recents-list" id="recentsList"></ul>
+            <button type="button" class="text-button" id="clearRecents">Clear</button>
+        </section>
+    </main>
+
+    <script type="module" src="popup.js"></script>
 </body>
 
 </html>

@@ -1,18 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Search Location Changer",
-  "version": "1.0",
+  "version": "1.1.0",
   "description": "Override your HTML5 Geolocation and Google Search location natively. Search and lock to any coordinates worldwide.",
+  "minimum_chrome_version": "116",
   "permissions": [
     "storage",
-    "tabs",
-    "declarativeNetRequest"
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "*://*.google.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "service-worker.js",
+    "type": "module"
   },
   "content_scripts": [
     {
@@ -39,21 +40,12 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Change Location"
+    "default_title": "Change location"
   },
   "icons": {
     "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "inject.js"
-      ],
-      "matches": [
-        "*://*.google.com/*"
-      ]
-    }
-  ]
+  }
 }
